@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>สื่อการเรียนรู้เชิงโต้ตอบ: งานตะไบ (Hand Filing Interactive)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header { border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 18px; }
+    header h1 { margin: 0 0 6px; font-size: 1.5rem; color: var(--primary); }
+    header p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+    .grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    h2 { margin: 0 0 12px; font-size: 1.1rem; color: #e2e8f0; }
+
+    /* ส่วนชี้ตำแหน่งชิ้นส่วน */
+    .diagram-box {
+      position: relative;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+    }
+    .hotspot-btn {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #0f172a;
+      font-weight: 800;
+      border: 2px solid #fff;
+      cursor: pointer;
+      transform: translate(-50%, -50%);
+      transition: transform 0.15s;
+    }
+    .hotspot-btn:hover, .hotspot-btn.active {
+      transform: translate(-50%, -50%) scale(1.2);
+      background: var(--warn);
+    }
+    .info-panel {
+      margin-top: 12px;
+      background: #0f172a;
+      border-left: 4px solid var(--primary);
+      padding: 12px;
+      border-radius: 8px;
+      min-height: 76px;
+      text-align: left;
+      font-size: 0.93rem;
+      line-height: 1.5;
+    }
+
+    /* ส่วนจำลองการตะไบ */
+    canvas {
+      width: 100%;
+      height: 220px;
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: block;
+    }
+    .controls { margin-top: 12px; display: grid; gap: 10px; }
+    .controls label { display: flex; justify-content: space-between; font-size: 0.9rem; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+    .btn-row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    button.action {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+    .btn-run { background: var(--ok); color: #052e16; }
+    .btn-reset { background: #475569; color: #fff; }
+
+    .feedback {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: rgba(34, 197, 94, 0.14);
+      border-left: 4px solid var(--ok);
+    }
+    .feedback.warn { background: rgba(245, 158, 11, 0.15); border-left-color: var(--warn); }
+    .feedback.danger { background: rgba(239, 68, 68, 0.18); border-left-color: var(--danger); }
+
+    /* เช็กลิสต์ความปลอดภัย */
+    .safety-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    .safety-list li {
+      background: #0f172a;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .safety-list input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--ok); }
+
+    /* แบบทดสอบท้ายบท */
+    .quiz-card { margin-top: 18px; }
+    .quiz-item {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .quiz-q { font-weight: 600; margin-bottom: 8px; font-size: 0.95rem; }
+    .quiz-opt {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 5px 0;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .quiz-exp {
+      margin-top: 8px;
+      font-size: 0.86rem;
+      padding: 8px 10px;
+      border-radius: 6px;
+      display: none;
+    }
+    .exp-ok { display: block; background: rgba(34, 197, 94, 0.14); color: #86efac; }
+    .exp-bad { display: block; background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Web Interactive: พื้นฐานงานตะไบและเครื่องมือมือ (Hand Filing)</h1>
+      <p>ทดลองควบคุมจังหวะการตะไบ สำรวจส่วนประกอบ ตรวจสอบความปลอดภัย และทำแบบทดสอบท้ายบท</p>
+    </header>
+
+    <div class="grid">
+      <!-- 1. จำลองการตะไบ -->
+      <div class="card">
+        <h2>1. จำลองท่าทางและจังหวะการตะไบ (Filing Simulation)</h2>
+        <canvas id="fileCanvas" width="600" height="220"></canvas>
+
+        <div class="controls">
+          <div>
+            <label>ความเร็วในการชักตะไบ (จังหวะ/นาที) <span id="speedVal">45 ครั้ง/นาที</span></label>
+            <input type="range" id="speed" min="20" max="90" value="45" />
+          </div>
+          <div>
+            <label>สมดุลแรงกดซ้าย-ขวา (Balance) <span id="balanceVal">สมดุล (0%)</span></label>
+            <input type="range" id="balance" min="-50" max="50" value="0" />
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="action btn-run" id="btnToggle">▶ เริ่มจำลองการตะไบ</button>
+          <button class="action btn-reset" id="btnReset">↺ รีเซ็ตชิ้นงาน</button>
+        </div>
+
+        <div id="simFeedback" class="feedback">
+          กดปุ่ม <b>เริ่มจำลองการตะไบ</b> และลองปรับสมดุลแรงกดเพื่อดูผลต่อความเรียบของผิวชิ้นงาน
+        </div>
+      </div>
+
+      <!-- 2 & 3. ชิ้นส่วน และ ความปลอดภัย -->
+      <div style="display: grid; gap: 18px;">
+        <div class="card">
+          <h2>2. คลิกที่หมายเลขเพื่อดูหน้าที่ส่วนประกอบ</h2>
+          <div class="diagram-box">
+            <svg viewBox="0 0 420 130" width="100%" height="120">
+              <rect x="20" y="48" width="85" height="34" rx="14" fill="#b45309" />
+              <rect x="100" y="50" width="12" height="30" fill="#cbd5e1" />
+              <polygon points="112,58 135,54 135,76 112,72" fill="#64748b" />
+              <rect x="135" y="52" width="230" height="26" fill="#94a3b8" />
+              <path d="M145 52 L160 78 M165 52 L180 78 M185 52 L200 78 M205 52 L220 78 M225 52 L240 78 M245 52 L260 78 M265 52 L280 78 M285 52 L300 78 M305 52 L320 78 M325 52 L340 78" stroke="#334155" stroke-width="2" />
+              <rect x="365" y="54" width="20" height="22" fill="#64748b" />
+            </svg>
+
+            <button class="hotspot-btn active" style="left: 17%; top: 48%;" data-part="handle">1</button>
+            <button class="hotspot-btn" style="left: 28%; top: 48%;" data-part="ferrule">2</button>
+            <button class="hotspot-btn" style="left: 58%; top: 48%;" data-part="teeth">3</button>
+            <button class="hotspot-btn" style="left: 88%; top: 48%;" data-part="tip">4</button>
+
+            <div class="info-panel" id="partInfo">
+              <b>1. ด้ามตะไบ (Handle):</b> ทำจากไม้เนื้อแข็งหรือพลาสติก ออกแบบให้จับถนัดมือ ช่วยควบคุมทิศทางและป้องกันอันตรายจากกั่นตะไบ
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>3. เช็กลิสต์ความปลอดภัยก่อนลงมือปฏิบัติ</h2>
+          <ul class="safety-list">
+            <li><input type="checkbox" class="safe-chk" /> ตรวจสอบด้ามตะไบแน่นหนา ไม่แตกร้าว</li>
+            <li><input type="checkbox" class="safe-chk" /> จับชิ้นงานในปากกาให้แน่น และโผล่พ้นปากจับไม่เกิน 10–15 มม.</li>
+            <li><input type="checkbox" class="safe-chk" /> ใช้แปรงปัดเศษโลหะ ห้ามใช้มือเปล่าปัดหรือใช้ปากเป่า</li>
+            <li><input type="checkbox" class="safe-chk" /> ออกแรงกดเฉพาะจังหวะดันไปข้างหน้า (จังหวะดึงกลับให้ผ่อนแรง)</li>
+          </ul>
+          <div id="safetyStatus" style="margin-top: 10px; font-size: 0.88rem; color: var(--warn);">
+            ⚠ กรุณาตรวจสอบความปลอดภัยให้ครบทั้ง 4 ข้อก่อนเริ่มงาน
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. แบบทดสอบท้ายบท 5 ข้อ -->
+    <div class="card quiz-card">
+      <h2>4. แบบทดสอบท้ายบท (5 ข้อ)</h2>
+      <div id="quizContainer"></div>
+      <div class="btn-row">
+        <button class="action btn-run" id="btnSubmitQuiz">ส่งคำตอบและตรวจคะแนน</button>
+        <button class="action btn-reset" id="btnResetQuiz">ล้างคำตอบ</button>
+      </div>
+      <div id="quizResult" style="margin-top: 12px; font-weight: 700; font-size: 1rem;"></div>
+    </div>
+  </div>
+
+  <script>
+    // จุดอธิบายชิ้นส่วน
+    const partsData = {
+      handle: "<b>1. ด้ามตะไบ (Handle):</b> ทำจากไม้เนื้อแข็งหรือพลาสติก ออกแบบให้จับถนัดมือ ช่วยควบคุมทิศทางและป้องกันอันตรายจากกั่นตะไบ",
+      ferrule: "<b>2. ปลอกรัดด้าม (Ferrule):</b> วงแหวนโลหะที่สวมตรงคอด้ามตะไบ เพื่อป้องกันไม่ให้ด้ามไม้แตกเมื่อตอกกั่นตะไบเข้าไป",
+      teeth: "<b>3. คมตัด/ฟันตะไบ (Teeth/Face):</b> ส่วนที่ใช้เฉือนเนื้อโลหะ มีทั้งแบบฟันเดี่ยว (Single Cut) สำหรับงานละเอียด และฟันคู่ (Double Cut) สำหรับงานหยาบ",
+      tip: "<b>4. ปลายตะไบ (Tip/Point):</b> จุดที่มืออีกข้างใช้ประคองเพื่อรักษาสมดุลแนวระนาบตลอดช่วงชัก"
+    };
+
+    document.querySelectorAll('.hotspot-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.hotspot-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('partInfo').innerHTML = partsData[btn.dataset.part];
+      });
+    });
+
+    // เช็กลิสต์ความปลอดภัย
+    const chks = document.querySelectorAll('.safe-chk');
+    chks.forEach(c => c.addEventListener('change', () => {
+      const checkedCount = [...chks].filter(x => x.checked).length;
+      const statusEl = document.getElementById('safetyStatus');
+      if (checkedCount === chks.length) {
+        statusEl.style.color = '#22c55e';
+        statusEl.textContent = '✅ ผ่านการตรวจสอบความปลอดภัยครบถ้วน พร้อมปฏิบัติงาน';
+      } else {
+        statusEl.style.color = '#f59e0b';
+        statusEl.textContent = `⚠ ตรวจสอบแล้ว ${checkedCount}/${chks.length} ข้อ`;
+      }
+    }));
+
+    // จำลองการตะไบบน Canvas
+    const canvas = document.getElementById('fileCanvas');
+    const ctx = canvas.getContext('2d');
+    const speedEl = document.getElementById('speed');
+    const balanceEl = document.getElementById('balance');
+
+    let running = false;
+    let strokePhase = 0;
+    let materialRemoved = 0;
+
+    function updateLabels() {
+      const sp = Number(speedEl.value);
+      const bal = Number(balanceEl.value);
+      document.getElementById('speedVal').textContent = `${sp} ครั้ง/นาที`;
+      document.getElementById('balanceVal').textContent =
+        bal === 0 ? 'สมดุล (0%)' : bal < 0 ? `เอียงซ้าย (${bal}%)` : `เอียงขวา (+${bal}%)`;
+
+      const fb = document.getElementById('simFeedback');
+      if (Math.abs(bal) > 20) {
+        fb.className = 'feedback danger';
+        fb.innerHTML = '<b>คำเตือน:</b> แรงกดไม่สมดุล ผิวชิ้นงานจะเอียงไม่เรียบได้ระนาบ';
+      } else if (sp > 65) {
+        fb.className = 'feedback warn';
+        fb.innerHTML = '<b>ข้อควรระวัง:</b> ความเร็วชักสูงเกินไป อาจทำให้คุมระนาบยากและฟันตะไบสึกหรอเร็ว';
+      } else {
+        fb.className = 'feedback';
+        fb.innerHTML = '<b>ดีมาก:</b> ความเร็ว 40–55 ครั้ง/นาที และแรงกดสมดุล ช่วยให้ผิวงานเรียบตรง';
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const bal = Number(balanceEl.value);
+
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(210, 135, 180, 75);
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(225, 125, 150, 15);
+
+      const tilt = (bal / 50) * (materialRemoved * 0.7);
+      const topLeftY = 95 + materialRemoved - tilt;
+      const topRightY = 95 + materialRemoved + tilt;
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(245, topLeftY);
+      ctx.lineTo(355, topRightY);
+      ctx.lineTo(355, 125);
+      ctx.lineTo(245, 125);
+      ctx.closePath();
+      ctx.fill();
+
+      const offsetX = Math.sin(strokePhase) * 75;
+      const angle = (bal / 50) * 0.14;
+
+      ctx.save();
+      ctx.translate(300 + offsetX, (topLeftY + topRightY) / 2 - 8);
+      ctx.rotate(angle);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(-130, -8, 260, 14);
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(-195, -12, 65, 22);
+      ctx.restore();
+
+      const isForward = Math.cos(strokePhase) > 0;
+      ctx.fillStyle = isForward ? '#22c55e' : '#94a3b8';
+      ctx.font = '13px sans-serif';
+      ctx.fillText(
+        running ? (isForward ? 'จังหวะดันไปข้างหน้า: ออกแรงกดตัดเนื้อโลหะ' : 'จังหวะดึงกลับ: ผ่อนแรงกด') : 'สถานะ: หยุดนิ่ง',
+        16, 24
+      );
+    }
+
+    function animate() {
+      if (running) {
+        const sp = Number(speedEl.value);
+        const prevCos = Math.cos(strokePhase);
+        strokePhase += (sp / 60) * 0.08;
+        if (prevCos > 0 && materialRemoved < 22) {
+          materialRemoved += 0.015;
+        }
+      }
+      draw();
+      requestAnimationFrame(animate);
+    }
+
+    speedEl.addEventListener('input', updateLabels);
+    balanceEl.addEventListener('input', updateLabels);
+
+    document.getElementById('btnToggle').addEventListener('click', (e) => {
+      running = !running;
+      e.target.textContent = running ? '⏸ หยุดชั่วคราว' : '▶ เริ่มจำลองการตะไบ';
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      running = false;
+      materialRemoved = 0;
+      strokePhase = 0;
+      document.getElementById('btnToggle').textContent = '▶ เริ่มจำลองการตะไบ';
+      draw();
+    });
+
+    updateLabels();
+    animate();
+
+    // แบบทดสอบท้ายบท 5 ข้อ
+    const quizData = [
+      {
+        q: "1. จังหวะใดที่ผู้ปฏิบัติงานควรออกแรงกดตะไบเพื่อตัดเนื้อโลหะ?",
+        opts: ["จังหวะดึงกลับเข้าหาตัว", "จังหวะดันไปข้างหน้า", "ออกแรงกดเท่ากันทั้งไปและกลับ", "กดเฉพาะช่วงกึ่งกลางชิ้นงาน"],
+        ans: 1,
+        exp: "เฉลย: จังหวะดันไปข้างหน้า — ฟันตะไบออกแบบให้เฉือนเนื้อโลหะเมื่อดันไปข้างหน้า และผ่อนแรงเมื่อดึงกลับ"
+      },
+      {
+        q: "2. ปลอกรัดด้ามตะไบมีหน้าที่หลักอะไร?",
+        opts: ["เพิ่มแรงกดตัด", "ประคองปลายตะไบ", "ป้องกันด้ามไม้แตกเมื่อสวมหรือตอกกั่นตะไบ", "ปัดเศษโลหะ"],
+        ans: 2,
+        exp: "เฉลย: ป้องกันด้ามไม้แตก — ปลอกรัดด้ามช่วยเสริมความแข็งแรงบริเวณคอด้ามไม้"
+      },
+      {
+        q: "3. หากออกแรงกดซ้าย-ขวาไม่สมดุลขณะตะไบ จะเกิดผลอย่างไร?",
+        opts: ["ผิวชิ้นงานเอียงไม่เรียบได้ระนาบ", "ชิ้นงานเย็นลงเร็วขึ้น", "ฟันตะไบคมขึ้น", "ไม่เกิดผลใดๆ"],
+        ans: 0,
+        exp: "เฉลย: ผิวชิ้นงานเอียงไม่เรียบได้ระนาบ — แรงกดที่ไม่สม่ำเสมอทำให้แนวการเฉือนเอียง"
+      },
+      {
+        q: "4. วิธีทำความสะอาดเศษโลหะที่ติดฟันตะไบที่ปลอดภัยที่สุดคือข้อใด?",
+        opts: ["ใช้มือเปล่าปัดออก", "ใช้ปากเป่า", "ใช้แปรงปัดตะไบ", "เคาะกับขอบปากกาจับงานแรงๆ"],
+        ans: 2,
+        exp: "เฉลย: ใช้แปรงปัดตะไบ — ปลอดภัยต่อมือและช่วยรักษาคมฟันตะไบ"
+      },
+      {
+        q: "5. ทำไมจึงห้ามใช้ตะไบที่ไม่มีด้ามจับ?",
+        opts: ["จับถนัดเกินไป", "กั่นตะไบอาจทิ่มฝ่ามือเกิดอันตรายได้", "ทำให้ตะไบเป็นสนิม", "ลดความเร็วการชัก"],
+        ans: 1,
+        exp: "เฉลย: กั่นตะไบอาจทิ่มฝ่ามือเกิดอันตรายได้ — กั่นตะไบมีปลายแหลมและแข็งจึงต้องสวมด้ามให้แน่น"
+      }
+    ];
+
+    const quizContainer = document.getElementById("quizContainer");
+    quizData.forEach((item, idx) => {
+      const div = document.createElement("div");
+      div.className = "quiz-item";
+      div.innerHTML =
+        `<div class="quiz-q">${item.q}</div>` +
+        item.opts.map((opt, oIdx) => `
+          <label class="quiz-opt">
+            <input type="radio" name="q${idx}" value="${oIdx}" />
+            <span>${opt}</span>
+          </label>
+        `).join("") +
+        `<div class="quiz-exp" id="exp${idx}"></div>`;
+      quizContainer.appendChild(div);
+    });
+
+    document.getElementById("btnSubmitQuiz").addEventListener("click", () => {
+      let score = 0;
+      quizData.forEach((item, idx) => {
+        const checked = document.querySelector(`input[name="q${idx}"]:checked`);
+        const expEl = document.getElementById(`exp${idx}`);
+        if (checked && Number(checked.value) === item.ans) {
+          score++;
+          expEl.className = "quiz-exp exp-ok";
+          expEl.textContent = `✓ ถูกต้อง — ${item.exp}`;
+        } else {
+          expEl.className = "quiz-exp exp-bad";
+          expEl.textContent = `✗ ยังไม่ถูก — ${item.exp}`;
+        }
+      });
+      document.getElementById("quizResult").textContent =
+        `ผลคะแนนของคุณ: ${score} / ${quizData.length} คะแนน`;
+    });
+
+    document.getElementById("btnResetQuiz").addEventListener("click", () => {
+      document.querySelectorAll('#quizContainer input[type="radio"]').forEach(r => r.checked = false);
+      document.querySelectorAll('.quiz-exp').forEach(e => {
+        e.className = "quiz-exp";
+        e.textContent = "";
+      });
+      document.getElementById("quizResult").textContent = "";
+    });
+  </script>
+</body>
+</html>
